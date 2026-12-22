@@ -98,19 +98,9 @@ jobs:
     # operand here is a literal, so nothing is evaluated speculatively.
     timeout-minutes: ${{ inputs.session_hours == 'unlimited' && 360 || inputs.session_hours == '4' && 260 || inputs.session_hours == '2' && 140 || 80 }}
     steps:
-      # Needed only because this workflow calls the action from the working
-      # copy (`uses: ./`); the session itself uses a scratch workspace.
-      - uses: actions/checkout@v4
-
-      # Two steps, not one: `uses:` takes a literal path — expressions are not
-      # allowed there — so the tunnel chosen on the form cannot select the
-      # action directory. Exactly one of these runs.
-      #
-      # The `with:` block is repeated rather than anchored because the two
-      # actions declare the same inputs and a YAML anchor here would save ten
-      # lines at the cost of making the form's mapping harder to read.
-      - if: inputs.tunnel == 'ngrok'
-        uses: ./ngrok
+      # Referenced the same way another repository would use it. No checkout:
+      # the action has its own scratch workspace and fetches its own files.
+      - uses: shaowenchen/dsh-action@main
         with:
           # Credentials are secrets only. base_url comes from its secret too:
           # it is set once and rarely changed, so it needs no form field.
@@ -121,6 +111,7 @@ jobs:
           # chose.
           password: ${{ inputs.password != '' && inputs.password || secrets.PASSWORD }}
           version: ${{ inputs.version }}
+          tunnel: ${{ inputs.tunnel }}
           # `unlimited` reaches the action as 0, which it reads as
           # "no self-imposed limit".
           session_hours: ${{ inputs.session_hours == 'unlimited' && '0' || inputs.session_hours }}
@@ -129,25 +120,6 @@ jobs:
           # can still override that default for a run.
           model: ${{ inputs.model == 'deepseek-v4-flash' && secrets.MODEL || inputs.model }}
           ngrok_token: ${{ secrets.NGROK_TOKEN }}
-          # workspace_dir is left to the action's default — a fresh, empty
-          # workspace/ directory, which is also where dsh itself runs from — so
-          # it needs no form field.
-
-      - if: inputs.tunnel == 'cloudflare'
-        uses: ./cloudflare
-        with:
-          api_key: ${{ secrets.API_KEY }}
-          # Blank on the form falls through to the PASSWORD secret, the
-          # same shape `model` uses above. Both empty means the action
-          # refuses to start, rather than generating a password nobody
-          # chose.
-          password: ${{ inputs.password != '' && inputs.password || secrets.PASSWORD }}
-          version: ${{ inputs.version }}
-          # `unlimited` reaches the action as 0, which it reads as
-          # "no self-imposed limit".
-          session_hours: ${{ inputs.session_hours == 'unlimited' && '0' || inputs.session_hours }}
-          base_url: ${{ secrets.BASE_URL }}
-          model: ${{ inputs.model == 'deepseek-v4-flash' && secrets.MODEL || inputs.model }}
           # Blank means a quick tunnel: a random trycloudflare.com hostname with
           # no account behind it. Set the secret to use a named tunnel.
           cloudflare_token: ${{ secrets.CLOUDFLARE_TOKEN }}

@@ -2,11 +2,10 @@
 # Start one ephemeral DeepSeek Harness session natively on the runner — no
 # container — and expose it through a tunnel behind a password.
 #
-# This script is shared by both actions in this repository (ngrok/action.yml and
-# cloudflare/action.yml). They differ only in which tunnel agent they install
-# and point at the gateway; everything else — installing dsh, the password
-# gateway, the workspace, the session lifetime — is identical, so it lives here
-# once and the actions pick a tunnel through DSH_TUNNEL.
+# This script backs the single action in this repository (action.yml). The
+# action picks the tunnel agent through its `tunnel` input (DSH_TUNNEL):
+# 'cloudflare' or 'ngrok'; everything else — installing dsh, the password
+# gateway, the workspace, the session lifetime — is identical either way.
 #
 # dsh is installed with npm and run directly, so the version is chosen by the
 # caller and nothing needs an image. The password gateway (scripts/gateway.mjs)
@@ -20,12 +19,10 @@
 # plugin install ends the process) and writing the model settings dsh reads.
 set -euo pipefail
 
-# The shared scripts live here, not beside whichever action.yml invoked us: the
-# actions live in their own subdirectories (ngrok/, cloudflare/) and both use
-# this one scripts/ tree. Resolved from this file's own location, so it is
-# correct however the actions are checked out — and, unlike $GITHUB_ACTION_PATH,
-# it needs no plumbing through each action's env block, where a missing entry
-# would silently send the helpers to the wrong directory.
+# Resolved from this file's own location, so it is correct however the action
+# is checked out — and, unlike $GITHUB_ACTION_PATH, it needs no plumbing through
+# the action's env block, where a missing entry would silently send the helpers
+# to the wrong directory.
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 : "${DSH_VERSION:=0.3.0-rc.4}"
@@ -52,9 +49,9 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 : "${DSH_MODEL:=deepseek-v4-flash}"
 : "${DSH_LOG_LEVEL:=}"
 : "${DSH_EXTRA_ARGS:=}"
-# Which tunnel agent to open. Each action sets this to its own name; there is no
-# "none" value, because an action that offers no tunnel would just be this one
-# with its credential left blank, which already prints a working loopback URL.
+# Which tunnel agent to open. Set by the action's `tunnel` input; there is no
+# "none" value, because a run with no tunnel would just be this one with its
+# credential left blank, which already prints a working loopback URL.
 #
 # The default matches the one the workflow offers, so a direct invocation of
 # this script behaves like the documented default rather than contradicting it:
@@ -175,8 +172,8 @@ log "installed: $(dsh --version 2>/dev/null || echo "$DSH_VERSION")"
 
 # ── 3. the tunnel ───────────────────────────────────────────────────────────
 #
-# Which agent runs is the only real difference between the two actions, so it is
-# a dispatch here rather than a second copy of this whole script. Both branches
+# Which agent runs is the only real difference between the two tunnels, so it
+# is a dispatch here rather than a second copy of this whole script. Both branches
 # end in the same three things: mirror the agent's output into the job log,
 # confirm it survived startup, and leave a pidfile for cleanup.
 

@@ -1,17 +1,19 @@
 # dsh-action
 
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Run%20DeepSeek%20Harness-blue?logo=github)](https://github.com/marketplace/actions/run-deepseek-harness)
+
 Start an ephemeral **DeepSeek Harness** (`dsh`) web session from GitHub Actions,
 hand yourself a temporary link, and sign in with a password.
 
-Two actions live here, differing only in how the link is published:
+One action lives here, with a `tunnel` input choosing how the link is published:
 
-| Action | Tunnel | Needs |
-|---|---|---|
-| **[`cloudflare/`](cloudflare)** | Cloudflare Tunnel (default) | nothing — or a tunnel token for a stable hostname |
-| **[`ngrok/`](ngrok)** | ngrok | an [ngrok authtoken](https://dashboard.ngrok.com/get-started/your-authtoken) |
+| `tunnel` | Needs |
+|---|---|
+| `cloudflare` (default) | nothing — or a tunnel token for a stable hostname |
+| `ngrok` | an [ngrok authtoken](https://dashboard.ngrok.com/get-started/your-authtoken) |
 
-Everything else is the same: the same password gateway, the same `dsh`
-installation, the same inputs, the same session lifetime.
+Everything else is the same either way: the same password gateway, the same
+`dsh` installation, the same inputs, the same session lifetime.
 
 What you get: a run that prints something like
 
@@ -37,8 +39,8 @@ Create these under **Settings → Secrets and variables → Actions → Secrets*
 
 `PASSWORD` and `MODEL` also have fields on the Run-workflow form, so a one-off
 password or model can be tried without editing secrets; `session_hours` sets the
-session's duration, `tunnel` picks which action runs, and `version` picks the
-`dsh` release. `API_KEY`, `BASE_URL`, `NGROK_TOKEN` and `CLOUDFLARE_TOKEN` are
+session's duration, `tunnel` picks how the link is published, and `version`
+picks the `dsh` release. `API_KEY`, `BASE_URL`, `NGROK_TOKEN` and `CLOUDFLARE_TOKEN` are
 secrets end to end — a workflow input is plain text any reader of the run sees.
 
 The `PASSWORD` field is the exception worth naming: it is a secret *and* a form
@@ -112,7 +114,7 @@ gh workflow run dsh.yml -f model=some-other-model
 
 ## Using it from another repository
 
-Pick the action by its directory — `cloudflare/` or `ngrok/`:
+Reference the action at the repository root; `tunnel` defaults to Cloudflare:
 
 ```yaml
 name: dsh
@@ -128,7 +130,7 @@ jobs:
     steps:
       # No actions/checkout: the session gets its own scratch workspace, so
       # there is no need to fetch this repository first.
-      - uses: shaowenchen/dsh-action/cloudflare@main
+      - uses: shaowenchen/dsh-action@main
         with:
           api_key: ${{ secrets.API_KEY }}
           password: ${{ secrets.PASSWORD }}
@@ -145,7 +147,7 @@ at the ceiling — pass `session_hours` a little below the job's timeout, and gi
 ```yaml
     timeout-minutes: 260
     steps:
-      - uses: shaowenchen/dsh-action/cloudflare@main
+      - uses: shaowenchen/dsh-action@main
         with:
           session_hours: 4
           # …the other inputs as above
@@ -155,11 +157,12 @@ That is a *quick* tunnel: no Cloudflare account, no extra secret. Add
 `cloudflare_token: ${{ secrets.CLOUDFLARE_TOKEN }}` to use a named tunnel
 instead — but note its link then comes from the dashboard, not the run.
 
-For ngrok instead, swap the reference and add its credential:
+For ngrok instead, set `tunnel` and add its credential:
 
 ```yaml
-      - uses: shaowenchen/dsh-action/ngrok@main
+      - uses: shaowenchen/dsh-action@main
         with:
+          tunnel: ngrok
           api_key: ${{ secrets.API_KEY }}
           password: ${{ secrets.PASSWORD }}
           ngrok_token: ${{ secrets.NGROK_TOKEN }}
@@ -169,7 +172,7 @@ To give the session the repository instead, check it out and point at it:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: shaowenchen/dsh-action/ngrok@main
+      - uses: shaowenchen/dsh-action@main
         with:
           workspace_dir: ${{ github.workspace }}
           # …the other inputs as above
@@ -183,7 +186,7 @@ directory is the same empty place rather than the checkout. Point
 
 ## Choosing a tunnel
 
-Both actions produce the same session; only the way in differs.
+The `tunnel` input chooses the way in; the session is the same either way.
 
 | | Cloudflare Tunnel | ngrok |
 |---|---|---|
@@ -231,7 +234,7 @@ If you want a Cloudflare link printed in the run like the other options, use a
 The gateway port is fixed at `3080`, so two sessions in the same job would
 collide; this repository's workflow keys its `concurrency` group to the
 repository and a second run queues. A workflow in *another* repository is
-unaffected — it gets its own runner. Both actions also assume a fresh runner.
+unaffected — it gets its own runner. The action also assumes a fresh runner.
 
 ## Why there is a password gateway
 
@@ -252,7 +255,7 @@ safely paste into a chat. Three facts about `dsh web` (verified against
 So a plain TCP tunnel to `dsh` cannot work, and publishing the token link leaks
 the credential.
 
-These actions put a small reverse proxy (`scripts/gateway.mjs`) in front instead,
+This action puts a small reverse proxy (`scripts/gateway.mjs`) in front instead,
 and it owns both ends of the connection:
 
 ```
@@ -293,17 +296,17 @@ Two consequences worth knowing:
 
 ## Inputs
 
-Both actions declare the same inputs. `ngrok_token` and `cloudflare_token` are
-not interchangeable — each action reads its own, and passing the other one is
-simply ignored.
+`ngrok_token` and `cloudflare_token` are not interchangeable — the selected
+tunnel reads only its own credential, and the other is ignored.
 
 | Input | Default | Description |
 |---|---|---|
 | `api_key` | — | Model API key (**required**) |
 | `version` | `0.3.0-rc.4` | dsh version to install; `latest` or the pinned release |
 | `password` | — | Password guarding the link (**required**). Set it to your `PASSWORD` secret |
-| `ngrok_token` | — | ngrok authtoken (**required** for a link, `ngrok/` only — the default tunnel is Cloudflare, which needs none) |
-| `cloudflare_token` | — | Cloudflare tunnel token; unset = a quick tunnel (`cloudflare/` only) |
+| `tunnel` | `cloudflare` | Which tunnel to use: `cloudflare` or `ngrok` |
+| `ngrok_token` | — | ngrok authtoken (**required** for a link with `tunnel: ngrok`) |
+| `cloudflare_token` | — | Cloudflare tunnel token; unset = a quick tunnel (used with `tunnel: cloudflare`) |
 | `base_url` | — | Model API endpoint; empty = official DeepSeek |
 | `model` | `deepseek-v4-flash` | Model id(s), comma-separated; the first is the default. An id may be `id\|name\|contextWindow\|maxTokens` |
 | `session_hours` | no limit | How long the session may run, in hours; `0` or empty means no self-imposed limit (the job's `timeout-minutes` still applies) |
@@ -315,9 +318,8 @@ simply ignored.
 
 | Path | What it is |
 |---|---|
-| `ngrok/action.yml` | The ngrok action |
-| `cloudflare/action.yml` | The Cloudflare Tunnel action |
-| `scripts/action.sh` | Orchestration, shared by both: install dsh, run it, gateway, tunnel, session lifetime |
+| `action.yml` | The action; its `tunnel` input selects Cloudflare or ngrok |
+| `scripts/action.sh` | Orchestration: install dsh, run it, gateway, tunnel, session lifetime |
 | `scripts/gateway.mjs` | Password gate and reverse proxy (zero dependencies) |
 | `scripts/settings.mjs` | Writes the model configuration (both routes) into `$DSH_HOME/settings.yaml` |
 | `scripts/session-summary.sh` | Publishes the link and password to the job summary |

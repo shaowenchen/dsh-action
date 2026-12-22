@@ -130,7 +130,7 @@ jobs:
           python3 - <<'PY'
           import glob, sys, yaml
           ok = True
-          for path in ['*/action.yml', *glob.glob('.github/workflows/*.yml')]:
+          for path in ['action.yml', *glob.glob('.github/workflows/*.yml')]:
               for match in sorted(glob.glob(path)):
                   try:
                       yaml.safe_load(open(match))
@@ -151,7 +151,7 @@ jobs:
           python3 - <<'PY'
           import glob, re, yaml, sys
           problems = []
-          for path in sorted(glob.glob('*/action.yml')):
+          for path in ['action.yml']:
               action = yaml.safe_load(open(path))
               declared = set(action['inputs'])
               steps = [s for s in action['runs']['steps'] if 'action.sh' in str(s.get('run', ''))]
@@ -174,43 +174,45 @@ jobs:
               sys.exit(1)
           PY
 
-      - name: Each action picks a tunnel the script knows
-        # The actions are thin wrappers whose only real difference is DSH_TUNNEL,
-        # so a name the script's dispatch does not handle would leave that action
+      - name: The action's tunnel input is one the script knows
+        # The `tunnel` input selects a branch of the script's DSH_TUNNEL
+        # dispatch. A name the dispatch does not handle would leave the run
         # starting no tunnel at all — a failure that only shows up as a missing
-        # link in a real run.
+        # link in a real run. Every tunnel the script handles must also be a
+        # legal value the action accepts, or one of them is dead code.
         run: |
           set -eux
           python3 - <<'PY'
-          import glob, re, sys, yaml
+          import re, sys, yaml
           script = open('scripts/action.sh').read()
           known = set(re.findall(r'^  ([a-z]+)\)\s+start_\w+_tunnel', script, re.M))
           if not known:
               print('could not find the DSH_TUNNEL dispatch in scripts/action.sh', file=sys.stderr)
               sys.exit(1)
-          problems = []
-          seen = set()
-          for path in sorted(glob.glob('*/action.yml')):
-              action = yaml.safe_load(open(path))
-              picks = {str((step.get('env') or {})['DSH_TUNNEL'])
-                       for step in action['runs']['steps']
-                       if 'DSH_TUNNEL' in (step.get('env') or {})}
-              if len(picks) != 1:
-                  problems.append(f'{path}: expected exactly one DSH_TUNNEL, found {sorted(picks)}')
-                  continue
-              unknown = picks - known
-              if unknown:
-                  problems.append(f'{path}: unknown tunnel(s) {sorted(unknown)}, script handles {sorted(known)}')
-              seen |= picks
-          # Both tunnels must be reachable through some action, or one of them is
-          # dead code that CI never exercises.
-          unused = known - seen
-          if unused:
-              problems.append(f'scripts/action.sh handles tunnels no action selects: {sorted(unused)}')
-          if problems:
-              print('\n'.join(problems), file=sys.stderr)
+          action = yaml.safe_load(open('action.yml'))
+          tunnel = action['inputs'].get('tunnel')
+          if not tunnel:
+              print('action.yml has no tunnel input', file=sys.stderr)
               sys.exit(1)
-          print(f'each action selects one of {sorted(known)}')
+          default = str(tunnel.get('default', ''))
+          if default not in known:
+              print(f'tunnel default {default!r} is not handled by the script: {sorted(known)}', file=sys.stderr)
+              sys.exit(1)
+          # The validation step is what rejects an unknown value before the
+          # script runs; its case pattern must list every tunnel the script does.
+          validate = [s for s in action['runs']['steps'] if s.get('name') == 'Validate inputs']
+          if len(validate) != 1:
+              print('expected one Validate inputs step', file=sys.stderr)
+              sys.exit(1)
+          accepted = {name for line in re.findall(r'^\s*([a-z|]+)\)\s*;;', str(validate[0].get('run', '')), re.M) for name in line.split('|')}
+          if accepted != known:
+              print(f'action validates {sorted(accepted)}, script handles {sorted(known)}', file=sys.stderr)
+              sys.exit(1)
+          desc = str(tunnel.get('description', ''))
+          if not all(name in desc for name in known):
+              print(f'tunnel input description should name every option: {sorted(known)}', file=sys.stderr)
+              sys.exit(1)
+          print(f'tunnel input accepts the script\'s tunnels: {sorted(known)}')
           PY
 
       - name: The version dropdown matches what CI tests
@@ -226,8 +228,8 @@ jobs:
           def on_block(doc):
               return doc.get('on', doc.get(True))
           # Read from the workflow's own dispatch form, not from an action: the
-          # form is what a user picks from, and it currently drives the ngrok
-          # action only.
+          # form is what a user picks from, and the action's version input must
+          # offer the same values.
           offer = set(on_block(yaml.safe_load(open('.github/workflows/dsh.yml')))['workflow_dispatch']['inputs']['version']['options'])
           ci = yaml.safe_load(open('.github/workflows/ci.yml'))
           tested = set(ci['jobs']['gateway']['strategy']['matrix']['dsh'])

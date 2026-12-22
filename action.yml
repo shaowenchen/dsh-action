@@ -1,7 +1,7 @@
-name: 'Run DeepSeek Harness (ngrok)'
+name: 'Run DeepSeek Harness'
 description: >-
-  Start an ephemeral DeepSeek Harness (dsh) web session and expose it through an
-  ngrok tunnel behind a password.
+  Start an ephemeral DeepSeek Harness (dsh) web session behind a password,
+  exposed through a Cloudflare or ngrok tunnel.
 author: 'shaowenchen'
 
 branding:
@@ -21,8 +21,19 @@ inputs:
     description: 'Password for signing in (required).'
     required: true
     default: ''
+  tunnel:
+    description: "Which tunnel to use: 'cloudflare' (default) or 'ngrok'."
+    required: false
+    default: 'cloudflare'
+  cloudflare_token:
+    description: >-
+      Token of a Cloudflare tunnel. Empty starts a quick tunnel instead: a
+      random trycloudflare.com hostname with no account behind it.
+      Only used when tunnel is 'cloudflare'.
+    required: false
+    default: ''
   ngrok_token:
-    description: 'ngrok authtoken.'
+    description: 'ngrok authtoken. Required for a public link when tunnel is ngrok.'
     required: false
     default: ''
   base_url:
@@ -69,30 +80,47 @@ runs:
       shell: bash
       env:
         DSH_VERSION: ${{ inputs.version }}
+        DSH_TUNNEL: ${{ inputs.tunnel }}
       run: |
         set -euo pipefail
         [ -n "$DSH_VERSION" ] || { echo "::error::version is required"; exit 1; }
-        # base_url and model are independent: model has a default, so requiring
-        # one to accompany the other would make the common case fail.
+        case "$DSH_TUNNEL" in
+          cloudflare|ngrok) ;;
+          *) echo "::error::unknown tunnel '$DSH_TUNNEL'; expected 'cloudflare' or 'ngrok'"; exit 1 ;;
+        esac
 
-    - name: Install ngrok
-      if: inputs.ngrok_token != ''
+    - name: Install tunnel agent
       shell: bash
+      env:
+        DSH_TUNNEL: ${{ inputs.tunnel }}
+        NGROK_TOKEN: ${{ inputs.ngrok_token }}
       run: |
         set -euo pipefail
-        # Same distribution channel debugger-action uses; a single static binary.
-        url="https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz"
-        curl -fsSL "$url" | sudo tar -xz -C /usr/local/bin
-        sudo chmod +x /usr/local/bin/ngrok
-        ngrok --version
+        case "$DSH_TUNNEL" in
+          cloudflare)
+            # The release's canonical "latest" asset, so the version cannot go
+            # stale the way a pinned one would. A single static binary, no
+            # package manager.
+            url="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+            sudo curl -fsSL -o /usr/local/bin/cloudflared "$url"
+            sudo chmod +x /usr/local/bin/cloudflared
+            cloudflared --version
+            ;;
+          ngrok)
+            if [ -n "$NGROK_TOKEN" ]; then
+              # Same distribution channel debugger-action uses; a single static binary.
+              url="https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz"
+              curl -fsSL "$url" | sudo tar -xz -C /usr/local/bin
+              sudo chmod +x /usr/local/bin/ngrok
+              ngrok --version
+            fi
+            ;;
+        esac
 
     - name: Start the session
       shell: bash
       env:
-        # Which tunnel the shared script should open. Not an input: this action
-        # is the ngrok one, so the choice is fixed here rather than offered to
-        # the caller (the cloudflare/ action sets it to 'cloudflare').
-        DSH_TUNNEL: 'ngrok'
+        DSH_TUNNEL: ${{ inputs.tunnel }}
         DSH_VERSION: ${{ inputs.version }}
         DSH_API_KEY: ${{ inputs.api_key }}
         DSH_PASSWORD: ${{ inputs.password }}
@@ -102,5 +130,6 @@ runs:
         DSH_WORKSPACE_DIR: ${{ inputs.workspace_dir }}
         DSH_LOG_LEVEL: ${{ inputs.log_level }}
         DSH_EXTRA_ARGS: ${{ inputs.extra_args }}
+        CLOUDFLARE_TOKEN: ${{ inputs.cloudflare_token }}
         NGROK_TOKEN: ${{ inputs.ngrok_token }}
-      run: bash "${{ github.action_path }}/../scripts/action.sh"
+      run: bash "${{ github.action_path }}/scripts/action.sh"
