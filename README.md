@@ -18,7 +18,7 @@ Everything else is the same either way: the same password gateway, the same
 What you get: a run that prints something like
 
 ```
-https://brave-lion-fights-hard.trycloudflare.com     password: 9f3c1a7e20b845dd1c9e
+https://relay.example.com     password: <your-password>
 ```
 
 Open the link, type the password, and you are in the harness — in your browser,
