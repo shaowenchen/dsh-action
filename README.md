@@ -1,5 +1,7 @@
 # dsh-action
 
+English | [简体中文](./README.zh-CN.md)
+
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Run%20DeepSeek%20Harness-blue?logo=github)](https://github.com/marketplace/actions/run-deepseek-harness)
 
 Start an ephemeral **DeepSeek Harness** (`dsh`) web session from GitHub Actions,
@@ -23,6 +25,18 @@ https://relay.example.com     password: <your-password>
 
 Open the link, type the password, and you are in the harness — in your browser,
 from anywhere.
+
+## Installation
+
+There is no package to install: this is a composite GitHub Action that installs
+`dsh` and the tunnel agent on the runner at run time. Use it in a workflow in
+either of two ways:
+
+- **In this repository:** add the secrets below, then run the bundled `dsh.yml`
+  workflow from **Actions → DeepSeek Harness → Run workflow** (see
+  [Quick start](#quick-start)).
+- **In another repository:** reference `shaowenchen/dsh-action@main` from a step
+  (see [Using it from another repository](#using-it-from-another-repository)).
 
 ## Secrets
 
@@ -328,6 +342,33 @@ tunnel reads only its own credential, and the other is ignored.
 | `tests/session-cookie.mjs` | The gateway cookie's bounded and unlimited expiry branches |
 | `.github/workflows/dsh.yml` | The `workflow_dispatch` entry point for this repo |
 | `.github/workflows/ci.yml` | Lint + the gateway end-to-end suite, on every offered dsh version |
+
+## Development and testing
+
+There is no build step and no `package.json`; the action runs
+`scripts/action.sh` directly. CI (`.github/workflows/ci.yml`) runs lint plus the
+gateway end-to-end suite against both offered versions (`0.3.0-rc.4` and
+`latest`).
+
+Run the local checks with Node.js 24:
+
+```bash
+# shell and JavaScript syntax
+for script in scripts/*.sh; do bash -n "$script"; done
+shellcheck --severity=warning scripts/*.sh
+node --check scripts/gateway.mjs
+node --check scripts/settings.mjs
+node --check tests/gateway.e2e.mjs
+node --check tests/url-discovery.mjs
+node --check tests/session-cookie.mjs
+
+# no dsh, no network
+node tests/url-discovery.mjs
+node tests/session-cookie.mjs
+```
+
+The gateway end-to-end suite (`tests/gateway.e2e.mjs`) needs a real `dsh` and a
+running gateway; the header of that file lists the commands that start both.
 
 ## Notes and limits
 
