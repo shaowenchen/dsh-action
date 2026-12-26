@@ -1,3 +1,31 @@
 # Session scratch created by the action while it runs.
 .dsh-session/
 .dsh-session-home/
+
+# ── Secrets / temporary / local-only files (2026-12-27) ──
+*.log
+*.tmp
+*.bak
+*.orig
+.DS_Store
+tmp/
+.cache/
+coverage/
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.kdbx
+cookies*.json
+*session*.json
+wx_session*
+*.sqlite*
+*.db
+node_modules/
+/dist/
+/build/
