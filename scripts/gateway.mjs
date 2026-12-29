@@ -264,7 +264,7 @@ function loginPage({ next, error }) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>DeepSeek Harness — sign in</title>
 <link rel="icon" href="data:,">
@@ -274,24 +274,37 @@ function loginPage({ next, error }) {
     :root { --bg:#0f1116; --card:#171a21; --fg:#e8eaee; --muted:#9aa2ad; --line:#262b34; --accent:#5b8cf7; --danger:#ff6b5e; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+         padding: max(clamp(16px, 4vw, 24px), env(safe-area-inset-top))
+                  max(clamp(16px, 4vw, 24px), env(safe-area-inset-right))
+                  max(clamp(16px, 4vw, 24px), env(safe-area-inset-bottom))
+                  max(clamp(16px, 4vw, 24px), env(safe-area-inset-left));
+         overflow-x: hidden;
          background:var(--bg); color:var(--fg);
          font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
-  .card { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:28px 26px; }
+  .card { width:min(100%, 380px); min-width:0; background:var(--card); border:1px solid var(--line);
+          border-radius:clamp(12px, 3vw, 14px); padding:clamp(20px, 5vw, 28px) clamp(18px, 4.5vw, 26px); }
   .mark { width:34px; height:34px; border-radius:9px; background:var(--accent); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
   .mark svg { width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  h1 { margin:0 0 4px; font-size:19px; font-weight:600; letter-spacing:-.01em; }
-  p.sub { margin:0 0 20px; color:var(--muted); font-size:13px; }
+  h1 { margin:0 0 4px; font-size:19px; font-weight:600; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  p.sub { margin:0 0 20px; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
   label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; letter-spacing:.02em; text-transform:uppercase; }
-  input[type=password] { width:100%; padding:11px 12px; font-size:15px; color:var(--fg); background:transparent;
+  input[type=password] { width:100%; min-height:44px; padding:11px 12px; font-size:16px; color:var(--fg); background:transparent;
                          border:1px solid var(--line); border-radius:9px; outline:none; }
   input[type=password]:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-  button { width:100%; margin-top:16px; padding:11px 12px; font-size:15px; font-weight:600; color:#fff;
-           background:var(--accent); border:0; border-radius:9px; cursor:pointer; }
+  button { width:100%; min-height:44px; margin-top:16px; padding:11px 12px; font-size:16px; font-weight:600; color:#fff;
+           background:var(--accent); border:0; border-radius:9px; cursor:pointer; touch-action:manipulation; }
   button:hover { filter:brightness(1.07); }
-  .error { margin:0 0 16px; padding:9px 11px; font-size:13px; color:var(--danger);
+  button:active { filter:brightness(.95); }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .error { margin:0 0 16px; padding:9px 11px; font-size:13px; color:var(--danger); overflow-wrap:anywhere;
            border:1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius:8px;
            background:color-mix(in srgb, var(--danger) 10%, transparent); }
+  @media (max-width: 430px) {
+    body { padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+                    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  }
 </style>
 </head>
 <body>
