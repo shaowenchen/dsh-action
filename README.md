@@ -38,6 +38,15 @@ either of two ways:
 - **In another repository:** reference `shaowenchen/dsh-action@main` from a step
   (see [Using it from another repository](#using-it-from-another-repository)).
 
+### Local updates
+
+This repository is a GitHub Action, not a DSH profile plugin — there is no
+`dsh plugin` install step, and local `link:`/`file:` installs are not supported.
+Editing a local checkout does not change any workflow. Commit and push changes
+to `github.com/shaowenchen/dsh-action` first, then use the pushed ref from a
+workflow (`uses: shaowenchen/dsh-action@main`, or pin a commit/tag); no local
+path is read at run time.
+
 ## Secrets
 
 Create these under **Settings → Secrets and variables → Actions → Secrets**.

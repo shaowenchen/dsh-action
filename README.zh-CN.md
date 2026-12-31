@@ -30,6 +30,10 @@ https://relay.example.com     password: <your-password>
 - **在本仓库中：** 添加下文的密钥（Secrets），然后从 **Actions → DeepSeek Harness → Run workflow** 运行内置的 `dsh.yml` workflow（见[快速开始](#快速开始)）。
 - **在其他仓库中：** 在 step 中引用 `shaowenchen/dsh-action@main`（见[在其他仓库中使用](#在其他仓库中使用)）。
 
+### 本地更新
+
+本仓库是 GitHub Action，不是 DSH profile 插件 —— 没有 `dsh plugin` 安装步骤，也不支持本地 `link:`/`file:` 安装。只修改本地 checkout 不会影响任何 workflow。改完先提交并 push 到 `github.com/shaowenchen/dsh-action`，然后在 workflow 中引用推送后的 ref（`uses: shaowenchen/dsh-action@main`，或固定到某个 commit/tag）；运行时不会读取任何本地路径。
+
 ## Secrets
 
 在 **Settings → Secrets and variables → Actions → Secrets** 下创建这些 Secret。
