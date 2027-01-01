@@ -316,7 +316,7 @@ function loginPage({ next, error }) {
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
     <input type="hidden" name="next" value="${escapeHtml(next)}">
-    <button type="submit">Sign in</button>
+    <button type="submit" title="Sign in to DeepSeek Harness" aria-label="Sign in to DeepSeek Harness">Login</button>
   </form>
 </body>
 </html>
